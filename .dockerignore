@@ -3,3 +3,4 @@
 !index.html
 !slides/
 !nginx.conf.template
+!data-init.sh

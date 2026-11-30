@@ -12,6 +12,31 @@ server {
         return 200 "ok";
     }
 
+    # Lista de tarefas: arquivo JSON no Volume do Railway (montado em /data).
+    # Só GET e PUT; DELETE e outros métodos são negados.
+    location = /data/todos.json {
+        root /;
+        dav_methods PUT;
+        limit_except GET PUT { deny all; }
+        client_max_body_size 512k;
+        client_body_temp_path /data/.tmp;
+        add_header Cache-Control "no-store";
+    }
+
+    # Snapshots de cada alteração (nomes com data + sufixo aleatório).
+    location ~ ^/data/history/[A-Za-z0-9_-]+\.json$ {
+        root /;
+        dav_methods PUT;
+        limit_except GET PUT { deny all; }
+        client_max_body_size 512k;
+        client_body_temp_path /data/.tmp;
+    }
+
+    # Nada mais de /data é exposto (sem listagem de diretório).
+    location /data/ {
+        return 404;
+    }
+
     location / {
         try_files $uri $uri/ $uri.html =404;
     }
