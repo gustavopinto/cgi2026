@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Acessibilidade mediada por agentes · CGI.br</title>
+  <meta name="description" content="Projeto apoiado pelo CGI.br (UFPA e UFPE): agentes de IA que adaptam interfaces e fluxos Web para pessoas com deficiência, com avaliação empírica, métricas e subsídios para o W3C." />
+  <meta name="author" content="Gustavo Pinto" />
+  <meta name="color-scheme" content="light" />
+
+  <!-- Open Graph (prévia ao compartilhar o link) -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Acessibilidade mediada por agentes na Web" />
+  <meta property="og:description" content="Agentes de IA que adaptam a Web para pessoas com deficiência, mesmo em sites pouco acessíveis. Projeto apoiado pelo CGI.br." />
+  <meta property="og:locale" content="pt_BR" />
+  <meta name="twitter:card" content="summary" />
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23F5D328'/><text x='50' y='70' font-size='58' font-weight='700' text-anchor='middle' fill='%23111' font-family='Arial,sans-serif'>A</text></svg>" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #111111;
+      --soft: #4a4b52;
+      --muted: #7a7b83;
+      --line: #ebebeb;
+      --accent: #1f47d6;
+      --sun: #f5d328;
+      --ok: #16743f;   --ok-bg: #e9f6ee;
+      --bad: #9a2a2a;  --bad-bg: #f9ecec;
+      --tba: #6b6b6b;  --tba-bg: #f2f2f2;
+      --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+      --sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 17px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration-color: #c8c8c8; text-underline-offset: 3px; }
+    a:hover { color: var(--accent); text-decoration-color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+    .skip { position: absolute; left: -999px; top: 8px; background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 6px; z-index: 100; }
+    .skip:focus { left: 12px; }
+
+    /* Navegação */
+    .topbar { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.94); border-bottom: 1px solid var(--line); }
+    .topbar .wrap { display: flex; align-items: center; gap: 24px; height: 56px; }
+    .brand { font-family: var(--display); font-weight: 600; font-size: 15px; text-decoration: none; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .brand i { width: 10px; height: 10px; border-radius: 50%; background: var(--sun); }
+    .topbar nav { display: flex; gap: 22px; overflow-x: auto; scrollbar-width: none; margin-left: auto; }
+    .topbar nav::-webkit-scrollbar { display: none; }
+    .topbar nav a { font-size: 14px; color: var(--soft); text-decoration: none; white-space: nowrap; }
+    .topbar nav a:hover { color: var(--ink); }
+
+    /* Abertura */
+    .hero { padding: 96px 0 64px; }
+    .eyebrow { font-size: 13.5px; color: var(--muted); }
+    .eyebrow b { color: var(--ink); font-weight: 600; }
+    h1 { font-family: var(--display); font-weight: 600; font-size: clamp(38px, 5.6vw, 64px); line-height: 1.05; letter-spacing: -.03em; margin: 16px 0 20px; max-width: 16ch; }
+    h1 mark { background: none; color: inherit; }
+    .hero .lead { font-size: clamp(18px, 2vw, 21px); line-height: 1.5; color: var(--soft); max-width: 42ch; margin: 0 0 28px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; }
+    .btn { font-weight: 500; font-size: 15px; text-decoration: none; }
+    .btn.primary { background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 8px; }
+    .btn.primary:hover { background: var(--accent); color: #fff; }
+    .btn:not(.primary) { text-decoration: underline; text-decoration-color: #c8c8c8; }
+    .stats { display: flex; flex-wrap: wrap; gap: 16px 48px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line); }
+    .stats strong { display: block; font-family: var(--display); font-weight: 600; font-size: 22px; letter-spacing: -.01em; }
+    .stats span { font-size: 13.5px; color: var(--muted); }
+
+    /* Seções */
+    section.block { padding: 64px 0; border-top: 1px solid var(--line); }
+    .sec-head { display: grid; grid-template-columns: 240px 1fr; gap: 40px; }
+    .kicker { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 8px; }
+    h2 { font-family: var(--display); font-weight: 600; font-size: clamp(26px, 3vw, 32px); letter-spacing: -.02em; line-height: 1.15; margin: 0; }
+    h3 { font-family: var(--display); font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+    p { margin: 0 0 16px; }
+    .prose { max-width: 66ch; color: var(--soft); }
+    .prose b { color: var(--ink); font-weight: 600; }
+
+    .card { background: var(--bg); }
+    .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; margin-top: 24px; }
+    .facts > div { padding: 14px 0; border-top: 1px solid var(--line); }
+    .facts dt { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 2px; }
+    .facts dd { margin: 0; font-size: 15.5px; }
+    .facts .wide { grid-column: 1 / -1; }
+
+    /* Eixos */
+    .axes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+    .axis .num { font-family: var(--display); font-size: 14px; color: var(--muted); margin-bottom: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--sun); width: 32px; }
+    .axis p { font-size: 15.5px; color: var(--soft); margin: 0; }
+    .callout { margin-top: 36px; padding-left: 16px; border-left: 2px solid var(--line); color: var(--soft); font-size: 15.5px; max-width: 80ch; }
+    .callout svg { display: none; }
+
+    /* Cronograma */
+    .timeline { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 24px; }
+    .timeline li { padding-top: 14px; border-top: 2px solid var(--ink); }
+    .timeline li:first-child { border-top-color: var(--sun); }
+    .timeline .when { font-size: 12.5px; color: var(--muted); }
+    .timeline h3 { font-size: 16px; margin: 2px 0 6px; }
+    .timeline p { font-size: 14px; color: var(--soft); margin: 0; line-height: 1.5; }
+
+    /* Slides */
+    .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 28px 0 24px; }
+    .shot { text-decoration: none; display: block; }
+    .shot img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--line); border-radius: 6px; transition: border-color .15s; }
+    .shot:hover img { border-color: var(--ink); }
+    .shot span { display: block; padding-top: 8px; font-size: 14px; color: var(--soft); }
+
+    /* Equipe */
+    .team { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+    .person { display: flex; flex-direction: column; }
+    .person img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; margin-bottom: 14px; }
+    .person .name { font-family: var(--display); font-weight: 600; font-size: 18px; text-decoration: none; }
+    .person .role { font-size: 13.5px; color: var(--muted); margin-bottom: 8px; }
+    .pill { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+    .person p { font-size: 14.5px; color: var(--soft); margin: 0; }
+    .tbd { margin-top: 36px; display: flex; gap: 12px; align-items: baseline; color: var(--muted); }
+    .tbd h3 { margin: 0; color: var(--ink); }
+    #publicacoes .tbd { margin-top: 16px; }
+
+    /* Artigos */
+    .paper { margin-top: 24px; max-width: 80ch; }
+    .paper .authors { font-size: 14px; color: var(--muted); }
+    .paper .title { display: block; font-family: var(--display); font-size: 20px; font-weight: 600; line-height: 1.3; margin: 6px 0 6px; text-decoration: none; }
+    .paper .abs { font-size: 15.5px; color: var(--soft); margin: 14px 0 0; }
+    .paper .rel { margin-top: 12px; font-size: 15.5px; color: var(--soft); padding-left: 14px; border-left: 2px solid var(--sun); }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13.5px; color: var(--muted); }
+    .chip { text-decoration: none; }
+    a.chip { color: var(--accent); }
+    a.chip:hover { text-decoration: underline; }
+
+    /* Conferências */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; margin: 24px 0 8px; }
+    .yearfilter { display: inline-flex; gap: 18px; }
+    .yearfilter button { font: inherit; font-size: 14px; background: none; color: var(--muted); border: 0; border-bottom: 2px solid transparent; padding: 4px 0; cursor: pointer; }
+    .yearfilter button:hover { color: var(--ink); }
+    .yearfilter button[aria-pressed="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+    .legend { display: flex; gap: 14px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+    .legend span::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+    .legend .l-ok::before { background: var(--ok); } .legend .l-tba::before { background: #b5b5b5; } .legend .l-bad::before { background: var(--bad); }
+    .tablewrap { overflow-x: auto; }
+    table.confs { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.45; }
+    table.confs th { text-align: left; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding: 12px 16px 10px 0; border-bottom: 1px solid var(--ink); }
+    table.confs td { padding: 13px 16px 13px 0; border-bottom: 1px solid var(--line); vertical-align: middle; color: var(--soft); }
+    table.confs td:first-child { color: var(--ink); font-weight: 500; }
+    table.confs td:first-child a { text-decoration: none; }
+    table.confs td:first-child a:hover { text-decoration: underline; }
+    table.confs td:nth-child(2) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .left { margin-left: 6px; font-size: 12.5px; font-weight: 500; padding: 1px 8px; border-radius: 4px; background: var(--ok-bg); color: var(--ok); }
+    tr.closed .left { background: var(--bad-bg); color: var(--bad); }
+    tr.closed td { color: var(--muted); }
+    tr.closed td:first-child { color: var(--soft); }
+    tr.tba td:nth-child(2) { color: var(--muted); }
+    tr.tba td:nth-child(2)::before { content: "a definir"; margin-right: 8px; font-size: 12.5px; font-weight: 500; padding: 1px 8px; border-radius: 4px; background: var(--tba-bg); color: var(--tba); }
+    .tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: #111; background: var(--sun); border-radius: 3px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+
+    /* Popup dos slides */
+    .lb { border: 0; padding: 0; background: transparent; max-width: min(1100px, 94vw); width: 100%; overflow: visible; }
+    .lb::backdrop { background: rgba(10,10,10,.78); }
+    .lb figure { margin: 0; }
+    .lb img { display: block; width: 100%; height: auto; max-height: 82vh; object-fit: contain; background: #fff; border-radius: 6px; }
+    .lb figcaption { display: flex; justify-content: space-between; gap: 16px; padding: 12px 2px 0; color: #fff; font-size: 14px; }
+    .lb figcaption a { color: #fff; text-decoration-color: rgba(255,255,255,.5); }
+    .lb-btn { position: absolute; background: #fff; color: #111; border: 0; width: 40px; height: 40px; border-radius: 50%; font-size: 24px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+    .lb-btn:hover { background: var(--sun); }
+    .lb-close { top: -52px; right: 0; }
+    .lb-prev, .lb-next { top: calc(50% - 40px); }
+    .lb-prev { left: -56px; } .lb-next { right: -56px; }
+    @media (max-width: 1240px) { .lb-prev { left: 8px; } .lb-next { right: 8px; } }
+
+    /* Rodapé */
+    footer { border-top: 1px solid var(--line); padding: 28px 0 44px; font-size: 14px; color: var(--muted); }
+    footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
+    footer nav { display: flex; gap: 18px; flex-wrap: wrap; }
+    footer a { color: var(--soft); }
+
+    @media (max-width: 960px) {
+      .sec-head { grid-template-columns: 1fr; gap: 16px; }
+      .timeline { grid-template-columns: repeat(3, 1fr); row-gap: 32px; }
+      .team { grid-template-columns: repeat(2, 1fr); }
+      .shots { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 680px) {
+      body { font-size: 16px; }
+      .wrap { padding: 0 16px; }
+      .brand span { display: none; }
+      .hero { padding: 56px 0 44px; }
+      section.block { padding: 48px 0; }
+      .axes, .facts, .team { grid-template-columns: 1fr; }
+      .axes { gap: 28px; }
+      .timeline { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#topo"><i aria-hidden="true"></i><span>Acessibilidade mediada por agentes</span></a>
+    <nav aria-label="Seções">
+      <a href="#sobre">Sobre</a>
+      <a href="#eixos">Eixos</a>
+      <a href="#cronograma">Cronograma</a>
+      <a href="#slides">Slides</a>
+      <a href="#equipe">Equipe</a>
+      <a href="#publicacoes">Publicações</a>
+      <a href="#relevantes">Leituras</a>
+      <a href="#conferencias">Conferências</a>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo">
+
+  <div class="hero" id="topo">
+    <div class="wrap">
+      <span class="eyebrow"><b>CGI.br</b> · Programa IA na Web · W3C</span>
+      <h1>Acessibilidade <mark>mediada por agentes</mark> na Web</h1>
+      <p class="lead">Agentes de IA que adaptam a Web para pessoas com deficiência, mesmo em sites que não foram feitos para ser acessíveis.</p>
+      <div class="cta">
+        <a class="btn primary" href="slides/proposta-cgi.html" target="_blank" rel="noopener">Ver apresentação →</a>
+        <a class="btn" href="#sobre">Conhecer o projeto</a>
+      </div>
+      <div class="stats" role="list">
+        <div role="listitem"><strong>36 meses</strong><span>de execução</span></div>
+        <div role="listitem"><strong>3 eixos</strong><span>arquitetura, avaliação, métricas</span></div>
+        <div role="listitem"><strong>UFPA · UFPE</strong><span>coordenação de <a href="https://gustavopinto.org" target="_blank" rel="noopener">Gustavo Pinto</a></span></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="block" id="sobre">
+    <div class="wrap sec-head">
+      <div>
+        <p class="kicker">Sobre</p>
+        <h2>Por que agentes de acessibilidade</h2>
+      </div>
+      <div>
+        <div class="prose">
+          <p>
+            Assistentes conversacionais e agentes autônomos já mudam a forma como as pessoas
+            usam a Web. O projeto investiga como esses agentes, combinando regras, modelos de
+            <i>machine learning</i> e LLMs, podem observar o contexto de uma tarefa e ajustar
+            telas e fluxos para reduzir barreiras: simplificar um formulário, guiar etapa por
+            etapa, mediar a interação por voz. <b>Uma pessoa cega deveria conseguir pagar um
+            boleto sem pedir ajuda.</b>
+          </p>
+          <p>
+            Faltam evidências sobre quando essa mediação ajuda de fato, métricas reprodutíveis
+            para medi-la e diretrizes que permitam a agentes e aplicações conversarem entre si.
+            O projeto constrói protótipos, testa-os com pessoas com deficiência e leva os
+            resultados às discussões de padronização do W3C. As adaptações precisam ser
+            transparentes, auditáveis e <b>reversíveis</b>, preservando a autonomia de quem usa.
+          </p>
+        </div>
+        <dl class="facts">
+          <div class="card"><dt>Instituições</dt><dd>Universidade Federal do Pará (UFPA) e Universidade Federal de Pernambuco (UFPE)</dd></div>
+          <div class="card"><dt>Financiamento</dt><dd><a href="https://cgi.br/pagina/apoio-pesquisa-impacto-ia-web/" target="_blank" rel="noopener">Chamada CGI.br de Apoio à Pesquisa sobre o Impacto da IA na Web e participação em Grupos de Trabalho do W3C</a></dd></div>
+          <div class="card wide"><dt>Grupos do W3C</dt><dd>Accessibility Guidelines WG e ARIA WG (prioritários); Web Applications WG e Web Machine Learning WG (complementares)</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="eixos">
+    <div class="wrap">
+      <p class="kicker">Eixos de pesquisa</p>
+      <h2 style="margin-bottom:28px">Três frentes interdependentes</h2>
+      <div class="axes">
+        <article class="card axis">
+          <div class="num">01</div>
+          <h3>Arquitetura</h3>
+          <p>Agentes que leem a tela, a etapa do fluxo e os sinais de interação, decidem uma adaptação (com regras, ML e LLM) e a executam de forma controlada e reversível, registrando cada decisão para auditoria.</p>
+        </article>
+        <article class="card axis">
+          <div class="num">02</div>
+          <h3>Avaliação</h3>
+          <p>Estudos com usuários reais, começando por deficiência visual, motora e cognitiva, que comparam a tarefa sem agente, com agente por regras e com agente ML/LLM, e medem transparência, confiança e autonomia percebida. Pessoas com deficiência desenham e testam o agente e decidem o que ele pode mudar.</p>
+        </article>
+        <article class="card axis">
+          <div class="num">03</div>
+          <h3>Métricas e padronização</h3>
+          <p>Um framework de avaliação que mede tempo e taxa de conclusão, quantas adaptações a pessoa desfaz, quanto confia no agente e quão estáveis e claras são as decisões da IA. As diretrizes resultantes vão para as comunidades do W3C.</p>
+        </article>
+      </div>
+      <div class="callout">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span>O projeto adota uma perspectiva de IA responsável: além de ganhos de desempenho, examina explicabilidade das adaptações, controle do usuário, privacidade e comportamentos indesejados de LLMs, como alucinações e adaptações inconsistentes.</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="cronograma">
+    <div class="wrap">
+      <p class="kicker">Cronograma</p>
+      <h2 style="margin-bottom:28px">Seis fases em 36 meses</h2>
+      <ol class="timeline">
+        <li class="card"><span class="when">Meses 1–6</span><h3>Fundamentação</h3><p>Revisão de literatura, mapeamento de barreiras, perfis de usuários, arquitetura experimental, instrumentos e aprovação ética.</p></li>
+        <li class="card"><span class="when">Meses 7–12</span><h3>Protótipos v1</h3><p>Regras e primeira variante ML/LLM, telemetria e estudos piloto.</p></li>
+        <li class="card"><span class="when">Meses 13–18</span><h3>Avaliação controlada</h3><p>Sem agente vs. regras vs. ML/LLM; refinamento dos guardrails.</p></li>
+        <li class="card"><span class="when">Meses 19–24</span><h3>Protótipos v2</h3><p>Novos cenários e perfis, personalização leve e estudos de robustez.</p></li>
+        <li class="card"><span class="when">Meses 25–30</span><h3>Consolidação</h3><p>Framework de métricas e diretrizes técnicas; insumos para o W3C.</p></li>
+        <li class="card"><span class="when">Meses 31–36</span><h3>Síntese</h3><p>Relatório final, artefatos abertos e ações de disseminação.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block" id="slides">
+    <div class="wrap">
+      <p class="kicker">Slides</p>
+      <h2>Primeira apresentação pública</h2>
+      <p class="prose" style="margin-top:12px">
+        Painel do Programa IA na Web no Evento Anual dos Programas CGI-IETF e IA na Web
+        (São Paulo, 25 de novembro de 2026).
+      </p>
+      <div class="shots">
+        <a class="card shot" data-lb href="slides/proposta-cgi.html#1" target="_blank" rel="noopener"><img src="slides/img/snap-1.png" alt="Slide da equipe do projeto" loading="lazy" /><span>Equipe</span></a>
+        <a class="card shot" data-lb href="slides/proposta-cgi.html#3" target="_blank" rel="noopener"><img src="slides/img/snap-3.png" alt="Slide do eixo de arquitetura" loading="lazy" /><span>Arquitetura</span></a>
+        <a class="card shot" data-lb href="slides/proposta-cgi.html#5" target="_blank" rel="noopener"><img src="slides/img/snap-5.png" alt="Slide do eixo de avaliação" loading="lazy" /><span>Avaliação</span></a>
+        <a class="card shot" data-lb href="slides/proposta-cgi.html#7" target="_blank" rel="noopener"><img src="slides/img/snap-7.png" alt="Slide do eixo de métricas" loading="lazy" /><span>Métricas</span></a>
+      </div>
+      <div class="cta">
+        <a class="btn primary" href="slides/proposta-cgi.html" target="_blank" rel="noopener">Abrir apresentação →</a>
+        <a class="btn" href="slides/proposta-cgi.pdf" target="_blank" rel="noopener">Baixar PDF</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="equipe">
+    <div class="wrap">
+      <p class="kicker">Equipe</p>
+      <h2 style="margin-bottom:28px">Quem faz o projeto</h2>
+      <ul class="team">
+        <li class="card person">
+          <img src="slides/img/gustavo.jpg" alt="Foto de Gustavo Pinto" />
+          <a class="name" href="http://lattes.cnpq.br/1631238943341152" target="_blank" rel="noopener">Gustavo Pinto</a>
+          <div class="role">Doutor, coordenador · UFPA</div>
+          <span class="pill">Arquitetura</span>
+          <p>Agentes, ML/LLMs e protótipos. Pesquisa em engenharia de software empírica, LLMs e agentes, <i>open source</i>.</p>
+        </li>
+        <li class="card person">
+          <img src="slides/img/marcelle.jpg" alt="Foto de Marcelle Mota" />
+          <a class="name" href="http://lattes.cnpq.br/2130563131041136" target="_blank" rel="noopener">Marcelle Mota</a>
+          <div class="role">Doutora · UFPA</div>
+          <span class="pill">Avaliação</span>
+          <p>Usuários, UX e IA responsável. Pesquisa em IHC, acessibilidade, comunicabilidade e educação em computação.</p>
+        </li>
+        <li class="card person">
+          <img src="slides/img/thayssa.jpg" alt="Foto de Thayssa Rocha" />
+          <a class="name" href="http://lattes.cnpq.br/8751932677318597" target="_blank" rel="noopener">Thayssa Rocha</a>
+          <div class="role">Doutoranda · UFPA</div>
+          <span class="pill">Avaliação</span>
+          <p>Usuários, UX e IA responsável. Pesquisa sobre inclusão de pessoas com deficiência em times de software.</p>
+        </li>
+        <li class="card person">
+          <img src="slides/img/kiev.jpg" alt="Foto de Kiev Gama" />
+          <a class="name" href="http://lattes.cnpq.br/6185519785664724" target="_blank" rel="noopener">Kiev Gama</a>
+          <div class="role">Doutor · UFPE</div>
+          <span class="pill">Métricas</span>
+          <p>Análise de dados e padronização. Pesquisa em acessibilidade <i>mobile</i>, neurodiversidade e usabilidade de APIs.</p>
+        </li>
+      </ul>
+      <div class="tbd"><h3>Alunos</h3><span>TBD</span></div>
+    </div>
+  </section>
+
+  <section class="block" id="publicacoes">
+    <div class="wrap">
+      <p class="kicker">Publicações</p>
+      <h2>Publicações da equipe</h2>
+      <div class="tbd"><span>TBD</span></div>
+    </div>
+  </section>
+
+  <section class="block" id="relevantes">
+    <div class="wrap">
+      <p class="kicker">Leituras</p>
+      <h2>Artigos relevantes</h2>
+      <p class="prose" style="margin-top:12px">Trabalhos de outros grupos que dialogam com o projeto.</p>
+      <article class="card paper" id="r1">
+        <div class="chips"><span class="chip">arXiv · 2026</span><span class="chip">Preprint</span></div>
+        <a class="title" href="https://arxiv.org/abs/2611.29822" target="_blank" rel="noopener">Can Vibe Coding Produce Accessible Websites: An Empirical Study on LLM Coding Agents and Skills</a>
+        <div class="authors">Syed Fatiul Huq, Md. Asif Haider, Abu Jafar Saifullah, Thomas Zimmermann, Sam Malek</div>
+        <p class="abs">Gera 90 sites com três agentes de código, quatro LLMs e diferentes níveis de raciocínio, e os audita com axe-core, IBM Equal Access Checker e QualWeb. Nenhum site saiu totalmente acessível (média de 80 elementos com violações; 13 critérios WCAG violados, contraste à frente). <i>Skills</i> de acessibilidade no agente melhoram os escores, mas não eliminam as violações e reduzem a funcionalidade correta; testes com usuários cegos confirmam os efeitos.</p>
+        <p class="rel"><b>Relação com o projeto:</b> mostra que acessibilidade não emerge sozinha do código gerado por agentes, o que reforça a mediação no momento do uso e a necessidade de métricas que vão além das ferramentas automáticas.</p>
+        <div class="chips" style="margin-top:14px">
+          <a class="chip" href="https://arxiv.org/abs/2611.29822" target="_blank" rel="noopener">arXiv ↗</a>
+          <a class="chip" href="https://arxiv.org/pdf/2611.29822" target="_blank" rel="noopener">PDF ↗</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="block" id="conferencias">
+    <div class="wrap">
+      <p class="kicker">Conferências</p>
+      <h2>Conferências apoiadas</h2>
+      <p class="prose" style="margin-top:12px">
+        O programa do CGI.br apoia a apresentação de resultados nas conferências abaixo, aqui
+        com os prazos das edições de 2027 e, quando já divulgados, de 2028. As marcadas como
+        <span class="tag">alvo</span> são as mais próximas do projeto.
+      </p>
+      <div class="toolbar">
+        <div class="yearfilter" role="group" aria-label="Filtrar por ano">
+          <button type="button" data-year="all" aria-pressed="true">Todos</button>
+          <button type="button" data-year="2027" aria-pressed="false">2027</button>
+          <button type="button" data-year="2028" aria-pressed="false">2028</button>
+        </div>
+        <div class="legend" aria-hidden="true"><span class="l-ok">aberto</span><span class="l-tba">a definir</span><span class="l-bad">encerrado</span></div>
+      </div>
+      <div class="card tablewrap">
+        <table class="confs">
+          <thead><tr><th>Evento</th><th>Deadline</th><th>Local</th></tr></thead>
+          <tbody>
+            <tr data-year="2027"><td><a href="https://2027.ijcai.org/" target="_blank" rel="noopener">IJCAI 2027</a></td><td>11/01/2027 <span class="left" data-deadline="2027-01-11">(faltam 42 dias)</span></td><td>Kyoto, Japão · 07–13/08/2027</td></tr>
+            <tr data-year="2028"><td><a href="https://2028.sigmod.org/" target="_blank" rel="noopener">ACM SIGMOD 2028</a></td><td>17/01/2027 (1º ciclo) <span class="left" data-deadline="2027-01-17">(faltam 48 dias)</span></td><td>Seul, Coreia do Sul · 17–23/06/2028</td></tr>
+            <tr data-year="2027"><td><a href="https://sigir2027.org" target="_blank" rel="noopener">ACM SIGIR 2027</a></td><td>21/01/2027 <span class="left" data-deadline="2027-01-21">(faltam 52 dias)</span></td><td>San Jose, EUA · julho de 2027</td></tr>
+            <tr data-year="2027"><td><a href="https://icml.cc/Conferences/2027" target="_blank" rel="noopener">ICML 2027</a></td><td>22/01/2027 <span class="left" data-deadline="2027-01-22">(faltam 53 dias)</span></td><td>Rio de Janeiro, Brasil · 31/07–06/08/2027</td></tr>
+            <tr class="tba" data-year="2027"><td><a href="https://icwe2026.webengineering.org/index.php/research-track/" target="_blank" rel="noopener">ICWE 2027</a></td><td>em 2026: 20/02</td><td>a anunciar</td></tr>
+            <tr class="tba" data-year="2027"><td><a href="https://deeplearningindaba.com" target="_blank" rel="noopener">Deep Learning Indaba 2027</a></td><td>em 2026: 20/04</td><td>a anunciar</td></tr>
+            <tr class="tba" data-year="2027"><td><a href="https://iswc2027.semanticweb.org/" target="_blank" rel="noopener">ISWC 2027</a></td><td>em 2026: 07/05</td><td>Montevidéu, Uruguai · 24–28/10/2027</td></tr>
+            <tr class="tba" data-year="2027"><td><a href="https://neurips.cc/Conferences/FutureMeetings" target="_blank" rel="noopener">NeurIPS 2027</a></td><td>em 2026: 06/05</td><td>Europa, cidade a anunciar · dezembro de 2027</td></tr>
+            <tr class="tba" data-year="2028"><td><a href="https://www.sigweb.org/2026/01/28/announcement-of-the-venue-for-acm-webconf-2028/" target="_blank" rel="noopener">ACM Web Conference (TheWebConf) 2028</a> <span class="tag">alvo</span></td><td></td><td>Edmonton, Canadá · datas a anunciar</td></tr>
+            <tr class="tba" data-year="2028"><td><a href="https://chi2028.acm.org/" target="_blank" rel="noopener">ACM CHI 2028</a> <span class="tag">alvo</span></td><td></td><td>Cidade do Cabo, África do Sul · 08–12/05/2028</td></tr>
+            <tr class="tba" data-year="2028"><td><a href="https://neurips.cc/Conferences/FutureMeetings" target="_blank" rel="noopener">NeurIPS 2028</a></td><td></td><td>oeste dos EUA, cidade a anunciar</td></tr>
+            <tr class="closed" data-year="2027"><td><a href="https://khipu.ai/" target="_blank" rel="noopener">KHIPU 2027</a></td><td>07/09/2026 (inscrições) <span class="left" data-deadline="2026-09-07">(encerrado)</span></td><td>São Paulo, Brasil · 05–09/04/2027</td></tr>
+            <tr class="closed" data-year="2027"><td><a href="https://facctconference.org/2027/" target="_blank" rel="noopener">ACM FAccT 2027</a></td><td>03/11/2026 <span class="left" data-deadline="2026-11-03">(encerrado)</span></td><td>Porto, Portugal · 21–24/06/2027</td></tr>
+            <tr class="closed" data-year="2027"><td><a href="https://www2027.thewebconf.org" target="_blank" rel="noopener">ACM Web Conference (TheWebConf) 2027</a> <span class="tag">alvo</span></td><td>25/10/2026 <span class="left" data-deadline="2026-10-25">(encerrado)</span></td><td>Dublin, Irlanda · 10–14/05/2027</td></tr>
+            <tr class="closed" data-year="2027"><td><a href="https://2027.sigmodconf.hosting.acm.org" target="_blank" rel="noopener">ACM SIGMOD 2027</a></td><td>17/10/2026 (último ciclo) <span class="left" data-deadline="2026-10-17">(encerrado)</span></td><td>Huntington Beach, EUA · 13–18/06/2027</td></tr>
+            <tr class="closed" data-year="2027"><td><a href="https://chi2027.acm.org" target="_blank" rel="noopener">ACM CHI 2027</a> <span class="tag">alvo</span></td><td>10/09/2026 <span class="left" data-deadline="2026-09-10">(encerrado)</span></td><td>Pittsburgh, EUA · 10–14/05/2027</td></tr>
+            <tr class="closed" data-year="2027"><td><a href="https://wsdm-conference.org/2027/" target="_blank" rel="noopener">WSDM 2027</a></td><td>24/08/2026 <span class="left" data-deadline="2026-08-24">(encerrado)</span></td><td>Hong Kong · 15–19/02/2027</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<dialog class="lb" id="lightbox" aria-label="Visualização do slide">
+  <figure>
+    <img id="lb-img" src="" alt="" />
+    <figcaption>
+      <span id="lb-cap"></span>
+      <span class="lb-actions">
+        <a id="lb-open" href="#" target="_blank" rel="noopener">Abrir na apresentação ↗</a>
+      </span>
+    </figcaption>
+  </figure>
+  <button class="lb-btn lb-prev" type="button" aria-label="Slide anterior">‹</button>
+  <button class="lb-btn lb-next" type="button" aria-label="Próximo slide">›</button>
+  <button class="lb-btn lb-close" type="button" aria-label="Fechar">×</button>
+</dialog>
+
+<footer>
+  <div class="wrap">
+    <nav aria-label="Links externos">
+      <a href="https://gustavopinto.org" target="_blank" rel="noopener">gustavopinto.org</a>
+      <a href="https://cgi.br" target="_blank" rel="noopener">CGI.br</a>
+      <a href="https://www.w3.org/WAI/" target="_blank" rel="noopener">W3C WAI</a>
+    </nav>
+    <div>Última atualização: novembro de 2026</div>
+  </div>
+</footer>
+
+<script>
+  // Recalcula "faltam N dias" / "encerrado" a partir da data de hoje (prazo em AoE, UTC-12)
+  (function () {
+    var now = Date.now();
+    document.querySelectorAll('.left[data-deadline]').forEach(function (el) {
+      var end = Date.parse(el.dataset.deadline + 'T23:59:00-12:00');
+      var days = Math.ceil((end - now) / 86400000);
+      var tr = el.closest('tr');
+      if (days < 0) { el.textContent = 'encerrado'; tr.classList.add('closed'); }
+      else { el.textContent = days === 0 ? 'último dia' : 'faltam ' + days + (days === 1 ? ' dia' : ' dias'); tr.classList.remove('closed'); }
+    });
+  })();
+  // Filtro por ano da tabela de conferências
+  document.querySelectorAll('.yearfilter button').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var y = btn.dataset.year;
+      document.querySelectorAll('.yearfilter button').forEach(function (b) { b.setAttribute('aria-pressed', String(b === btn)); });
+      document.querySelectorAll('table.confs tbody tr').forEach(function (tr) { tr.hidden = y !== 'all' && tr.dataset.year !== y; });
+    });
+  });
+  // Popup dos slides: abre a miniatura em tamanho grande, com navegação
+  (function () {
+    var dlg = document.getElementById('lightbox');
+    var shots = Array.prototype.slice.call(document.querySelectorAll('a[data-lb]'));
+    if (!dlg || !dlg.showModal || !shots.length) return;
+    var img = document.getElementById('lb-img'), cap = document.getElementById('lb-cap'), open = document.getElementById('lb-open');
+    var cur = 0;
+    function show(i) {
+      cur = (i + shots.length) % shots.length;
+      var a = shots[cur], t = a.querySelector('img');
+      img.src = t.src; img.alt = t.alt;
+      cap.textContent = a.textContent.trim() + ' · ' + (cur + 1) + '/' + shots.length;
+      open.href = a.href;
+    }
+    shots.forEach(function (a, i) {
+      a.addEventListener('click', function (e) { e.preventDefault(); show(i); dlg.showModal(); });
+    });
+    dlg.querySelector('.lb-prev').addEventListener('click', function () { show(cur - 1); });
+    dlg.querySelector('.lb-next').addEventListener('click', function () { show(cur + 1); });
+    dlg.querySelector('.lb-close').addEventListener('click', function () { dlg.close(); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+    dlg.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') show(cur - 1);
+      if (e.key === 'ArrowRight') show(cur + 1);
+    });
+  })();
+</script>
+</body>
+</html>
